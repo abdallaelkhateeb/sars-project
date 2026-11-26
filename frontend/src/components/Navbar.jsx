@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { LogOut, Map, Bell, Landmark } from 'lucide-react'
+import { LogOut, Map, Bell, Landmark, User } from 'lucide-react'
 import { useAuthStore } from '../store/authSlice'
 import { useT } from '../utils/i18n'
 import LangSwitch from './LangSwitch'
@@ -27,7 +27,6 @@ export default function Navbar() {
       </div>
       <div className="flex items-center gap-4">
         <LangSwitch />
-        <span className="text-sm text-slate-500">{user?.username} · {user?.role}</span>
         <button
           onClick={() => { logout(); navigate('/login') }}
           className="flex items-center gap-2 text-sm text-slate-600 hover:text-rose-600"

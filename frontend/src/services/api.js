@@ -43,7 +43,7 @@ export async function login(username, password) {
 }
 
 export async function getAtms() {
-  const res = await request('/atms')
+  const res = await request('/atms?limit=100&page_size=100')
   const list = res.data ?? res.results ?? res
   return list.map(mapAtm)
 }

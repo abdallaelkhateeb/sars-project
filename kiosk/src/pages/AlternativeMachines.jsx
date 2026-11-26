@@ -1,12 +1,13 @@
-// src/pages/AlternativeMachines.jsx
 import React, { useState } from "react";
 import { useSessionStore } from "../store/sessionSlice";
 
+const getAtmKey = (atm, idx) => atm?.atmId ?? atm?.id ?? atm?.atm_id ?? `alt-${idx}`;
+
 export default function AlternativeMachines() {
-  const { alternatives, setChosenAtm } = useSessionStore();
+  const { alternatives, setChosenAtm, resetSession } = useSessionStore();
 
   const [selectedId, setSelectedId] = useState(
-    alternatives.length > 0 ? alternatives[0].id : null,
+    alternatives && alternatives.length > 0 ? getAtmKey(alternatives[0], 0) : null,
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -19,137 +20,75 @@ export default function AlternativeMachines() {
   return (
     <div
       style={{
-        background: "rgba(255,255,255,0.72)",
-        padding: "14px",
-        borderRadius: "14px",
-        minHeight: "400px",
+        background: "rgba(255,255,255,0.92)",
+        padding: "18px",
+        borderRadius: "16px",
+        minHeight: "420px",
         display: "flex",
         flexDirection: "column",
+        boxSizing: "border-box",
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "14px",
-        }}
-      >
-        <span
-          style={{
-            fontFamily: '"IBM Plex Mono", monospace',
-            fontSize: "10px",
-            color: "#8B98AC",
-          }}
-        >
-          10:24
-        </span>
-        <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
-          <span
-            style={{
-              fontSize: "10px",
-              fontWeight: "700",
-              color: "#101B2D",
-              letterSpacing: "1px",
-            }}
-          >
-            SARS
-          </span>
-          <span
-            style={{
-              width: "6px",
-              height: "6px",
-              borderRadius: "50%",
-              background: "#22C55E",
-              display: "inline-block",
-            }}
-          />
-        </div>
+      <div style={{ fontSize: "16px", fontWeight: "700", color: "#101B2D", marginBottom: "4px" }}>
+        اختر أقرب ماكينة بديلة
+      </div>
+      <div style={{ fontSize: "12px", color: "#57657C", marginBottom: "14px" }}>
+        الماكينات التالية متاحة حالياً وتدعم العملية المطلوبة
       </div>
 
-      <div
-        style={{
-          fontSize: "15.5px",
-          fontWeight: "700",
-          color: "#101B2D",
-          marginBottom: "12px",
-        }}
-      >
-        اختار الماكينة الأقرب ليك
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "8px",
-          flex: 1,
-        }}
-      >
-        {alternatives.length === 0 && (
-          <div
-            style={{
-              fontSize: "11px",
-              color: "#8B98AC",
-              textAlign: "center",
-              padding: "20px",
-            }}
-          >
-            مفيش ماكينات بديلة متاحة حالياً
+      <div style={{ display: "flex", flexDirection: "column", gap: "8px", flex: 1 }}>
+        {(!alternatives || alternatives.length === 0) && (
+          <div style={{ fontSize: "12px", color: "#64748B", textAlign: "center", padding: "24px 12px" }}>
+            لا توجد ماكينات بديلة متاحة في الوقت الحالي.
           </div>
         )}
 
-        {alternatives.map((atm) => {
-          const isSelected = selectedId === atm.id;
+        {(alternatives || []).map((atm, idx) => {
+          const atmKey = getAtmKey(atm, idx);
+          const isSelected = selectedId === atmKey;
+          const branchName = atm.branchName ?? atm.branch_name ?? "فرع البنك الأهلي";
+          const eta = atm.etaMinutes ?? atm.eta_minutes ?? "-";
+          const dist = atm.distanceKm ?? atm.distance_km ?? "-";
+
           return (
             <button
-              key={atm.id}
-              onClick={() => setSelectedId(atm.id)}
+              type="button"
+              key={atmKey}
+              onClick={() => setSelectedId(atmKey)}
               style={{
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
                 textAlign: "right",
-                border: isSelected
-                  ? "1.5px solid #22C55E"
-                  : "1px solid rgba(139,152,172,0.25)",
-                background: isSelected
-                  ? "rgba(34,197,94,0.06)"
-                  : "rgba(255,255,255,0.5)",
+                border: isSelected ? "1.5px solid #22C55E" : "1px solid rgba(139,152,172,0.25)",
+                background: isSelected ? "rgba(34,197,94,0.08)" : "#fff",
                 borderRadius: "12px",
                 padding: "11px 12px",
                 cursor: "pointer",
                 width: "100%",
               }}
             >
+              <div>
+                <div style={{ fontSize: "13px", fontWeight: "700", color: "#101B2D", marginBottom: "3px" }}>
+                  {branchName}
+                </div>
+                <div style={{ fontSize: "11px", color: "#57657C" }}>
+                  {eta} دقيقة · {dist} كم
+                </div>
+              </div>
               <div
                 style={{
                   padding: "4px 9px",
                   borderRadius: "8px",
                   border: "1px solid rgba(34,197,94,0.4)",
-                  background: "rgba(34,197,94,0.08)",
-                  fontSize: "9.5px",
+                  background: "rgba(34,197,94,0.1)",
+                  fontSize: "10.5px",
                   fontWeight: "600",
-                  color: "#22C55E",
+                  color: "#15803D",
                   whiteSpace: "nowrap",
                 }}
               >
-                متاح
-              </div>
-              <div>
-                <div
-                  style={{
-                    fontSize: "12.5px",
-                    fontWeight: "700",
-                    color: "#101B2D",
-                    marginBottom: "3px",
-                  }}
-                >
-                  {atm.branchName}
-                </div>
-                <div style={{ fontSize: "10px", color: "#8B98AC" }}>
-                  {atm.etaMinutes} دقيقة · {atm.distanceKm} km
-                </div>
+                متاحة
               </div>
             </button>
           );
@@ -157,6 +96,7 @@ export default function AlternativeMachines() {
       </div>
 
       <button
+        type="button"
         onClick={handleSubmit}
         disabled={!selectedId || isSubmitting}
         style={{
@@ -166,13 +106,31 @@ export default function AlternativeMachines() {
           padding: "13px",
           borderRadius: "13px",
           border: "none",
-          fontSize: "12.5px",
+          fontSize: "13px",
           fontWeight: "600",
           cursor: "pointer",
           opacity: !selectedId || isSubmitting ? 0.6 : 1,
         }}
       >
-        {isSubmitting ? "جاري الإرسال..." : "إرسال التفاصيل على الموبايل"}
+        {isSubmitting ? "جارٍ المتابعة..." : "إرسال التفاصيل عبر رسالة نصية"}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => resetSession(true)}
+        style={{
+          marginTop: "8px",
+          background: "transparent",
+          color: "#101B2D",
+          padding: "11px",
+          borderRadius: "13px",
+          border: "1px solid rgba(16,27,45,0.15)",
+          fontSize: "12px",
+          fontWeight: "600",
+          cursor: "pointer",
+        }}
+      >
+        العودة إلى القائمة الرئيسية
       </button>
     </div>
   );

@@ -43,12 +43,21 @@ export default function AtmSlideOver() {
         </dl>
 
         <h3 className="font-bold mt-8 mb-3 text-sm">{t('recentHeartbeats')}</h3>
-        <ul className="space-y-2 text-xs text-slate-600">
+        <ul className="space-y-2.5 text-xs text-slate-600">
           {heartbeats.length === 0 && <li className="text-slate-400">{t('loading')}</li>}
           {heartbeats.map((h, i) => (
-            <li key={i} className="flex justify-between border-b border-slate-50 pb-2">
-              <span>{t(h.status)} · {t(h.cashStatus)}</span>
-              <span className="text-slate-400" dir="ltr">{formatTime(h.receivedAt, lang)}</span>
+            <li key={i} className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
+              <div className="space-y-0.5">
+                <div>
+                  <span className="text-slate-400">{t('status')}: </span>
+                  <span className="font-medium text-slate-700">{t(h.status)}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400">{t('cashStatus')}: </span>
+                  <span className="font-medium text-slate-700">{t(h.cashStatus)}</span>
+                </div>
+              </div>
+              <span className="text-slate-400 shrink-0" dir="ltr">{formatTime(h.receivedAt, lang)}</span>
             </li>
           ))}
         </ul>

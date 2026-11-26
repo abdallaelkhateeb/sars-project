@@ -335,3 +335,26 @@ class NetworkStatsView(APIView):
                 "calculatedAt": timezone.now(),
             }
         )
+
+
+
+class KioskAtmDirectoryView(APIView):
+    """Lightweight ATM directory for Kiosk live testing using X-API-Key."""
+    authentication_classes = [ApiKeyAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        atms = ATM.objects.order_by("atm_id")
+        data = [
+            {
+                "atmId": atm.atm_id,
+                "branchName": atm.branch_name,
+                "status": atm.status,
+                "cashStatus": atm.cash_status,
+                "cashBalance": float(atm.current_cash_balance or 0),
+                "latitude": atm.latitude,
+                "longitude": atm.longitude,
+            }
+            for atm in atms
+        ]
+        return Response({"results": data})

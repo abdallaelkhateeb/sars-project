@@ -8,6 +8,11 @@ app_name = "atms"
 # --- REST endpoints (Task 3 — done) ---
 urlpatterns = [
     path(
+        "atms/kiosk-directory",
+        views.KioskAtmDirectoryView.as_view(),
+        name="kiosk-atm-directory",
+    ),
+    path(
         "atms/<str:atm_id>/transactions/attempt",
         views.TransactionAttemptView.as_view(),
         name="transaction-attempt",

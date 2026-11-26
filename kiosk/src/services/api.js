@@ -1,16 +1,48 @@
 import axios from "axios";
+import { useSessionStore } from "../store/sessionSlice";
+
+const apiBaseUrl =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
+const apiKey =
+  import.meta.env.VITE_ATM_API_KEY || "sars-local-test-key";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL,
+  baseURL: apiBaseUrl,
   headers: {
     "Content-Type": "application/json",
-    "X-API-Key": import.meta.env.VITE_ATM_API_KEY,
+    "X-API-Key": apiKey,
   },
 });
 
-const atmId = import.meta.env.VITE_ATM_ID;
+api.interceptors.request.use((config) => {
+  config.headers = config.headers || {};
+  if (!config.headers["X-API-Key"]) {
+    config.headers["X-API-Key"] = apiKey;
+  }
+  return config;
+});
 
-export const attemptTransaction = async (requestedService, requestedAmount) => {
+const getActiveAtmId = (overrideId) =>
+  overrideId ||
+  useSessionStore.getState().currentAtmId ||
+  import.meta.env.VITE_ATM_ID ||
+  "ATM-001";
+
+export const listAtms = async () => {
+  const response = await api.get("/atms/kiosk-directory");
+  const data = response.data;
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.results)) return data.results;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
+};
+
+export const attemptTransaction = async (
+  requestedService,
+  requestedAmount,
+  atmIdOverride,
+) => {
+  const atmId = getActiveAtmId(atmIdOverride);
   const payload = { requestedService };
   if (requestedAmount) {
     payload.requestedAmount = requestedAmount;
@@ -25,29 +57,44 @@ export const attemptTransaction = async (requestedService, requestedAmount) => {
 export const getAlternatives = async (
   requestedService,
   requestedAmount,
-  lat,
-  lng,
+  latitude,
+  longitude,
+  atmIdOverride,
 ) => {
-  const response = await api.post("/routing/alternatives", {
-    originAtmId: atmId,
+  const atmId = getActiveAtmId(atmIdOverride);
+  const payload = {
+    atmId,
     requestedService,
-    requestedAmount,
-    lat,
-    lng,
-  });
+    latitude,
+    longitude,
+  };
+  if (requestedAmount) {
+    payload.requestedAmount = requestedAmount;
+  }
+  const response = await api.post("/routing/alternatives", payload);
   return response.data;
 };
 
 export const requestSms = async (
   phoneNumber,
-  chosenAtmId,
+  atmId,
   requestedService,
+  requestedAmount = null,
 ) => {
-  const response = await api.post("/notifications/sms", {
+  const payload = {
+    atmId,
     phoneNumber,
-    chosenAtmId,
     requestedService,
-  });
+  };
+  if (requestedAmount !== null && requestedAmount !== "" && Number(requestedAmount) > 0) {
+    payload.requestedAmount = Number(requestedAmount);
+  }
+  const response = await api.post("/notifications/sms", payload);
+  return response.data;
+};
+
+export const getSmsStatus = async (taskId) => {
+  const response = await api.get(`/notifications/sms/${taskId}/status`);
   return response.data;
 };
 

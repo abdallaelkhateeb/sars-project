@@ -75,11 +75,58 @@ class BankHttpSmsProvider:
         except (urllib.error.URLError, TimeoutError, OSError):
             raise SmsDeliveryError("GATEWAY_UNREACHABLE") from None
 
-
 def get_provider():
     name = getattr(settings, "SMS_PROVIDER", "console")
     if name == "console":
         return ConsoleSmsProvider()
     if name == "bank_http":
         return BankHttpSmsProvider()
+    if name == "textbee":
+        return TextBeeSmsProvider()
     raise ImproperlyConfigured(f"Unknown SMS_PROVIDER: {name!r}")
+
+def _normalize_e164(phone):
+    """Convert local Egyptian numbers (01xxxxxxxxx) to +201xxxxxxxxx."""
+    cleaned = phone.strip()
+    if cleaned.startswith("+"):
+        return cleaned
+    if cleaned.startswith("0") and len(cleaned) == 11:
+        return f"+20{cleaned[1:]}"
+    if cleaned.startswith("20") and len(cleaned) == 12:
+        return f"+{cleaned}"
+    return f"+{cleaned}"
+
+
+class TextBeeSmsProvider:
+    def send(self, phone_number, message):
+        url = getattr(settings, "SMS_GATEWAY_URL", "")
+        api_key = getattr(settings, "SMS_GATEWAY_API_KEY", "")
+        if not (url and api_key):
+            raise SmsDeliveryError("NOT_CONFIGURED")
+
+        payload = json.dumps(
+            {
+                "recipients": [_normalize_e164(phone_number)],
+                "message": message,
+            }
+        ).encode("utf-8")
+
+        request = urllib.request.Request(
+            url,
+            data=payload,
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "x-api-key": api_key,
+            },
+        )
+        timeout = getattr(settings, "SMS_GATEWAY_TIMEOUT", 10)
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                if not 200 <= response.status < 300:
+                    raise SmsDeliveryError("GATEWAY_REJECTED")
+        except urllib.error.HTTPError as exc:
+            logger.warning("TextBee HTTP error status=%s", exc.code)
+            raise SmsDeliveryError("GATEWAY_REJECTED") from None
+        except (urllib.error.URLError, TimeoutError, OSError):
+            raise SmsDeliveryError("GATEWAY_UNREACHABLE") from None
