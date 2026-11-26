@@ -2,7 +2,7 @@ import { useT } from '../utils/i18n'
 
 const CLS = {
   DELIVERED: 'bg-emerald-50 text-emerald-700',
-  PENDING: 'bg-amber-50 text-amber-700',
+  PENDING: 'bg-gold-300/30 text-gold-600',
   FAILED: 'bg-rose-50 text-rose-700',
 }
 

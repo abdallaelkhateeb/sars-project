@@ -6,6 +6,10 @@ export const useAtmsStore = create((set) => ({
   selectedAtmId: null,
   selectedAtmDetail: null,
   filter: 'ALL',
+  live: false,
+  liveAlerts: [],
+  setLive: (live) => set({ live }),
+  pushAlert: (a) => set((s) => ({ liveAlerts: [a, ...s.liveAlerts].slice(0, 5) })),
 
   setAtms: (atms) => set({ atms }),
   setStats: (stats) => set({ stats }),

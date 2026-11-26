@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Landmark } from 'lucide-react'
 import { login } from '../services/api'
 import { useAuthStore } from '../store/authSlice'
 import { useT } from '../utils/i18n'
@@ -31,12 +30,10 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative">
-      <div className="absolute top-4 end-4"><LangSwitch /></div>
-      <form onSubmit={handleSubmit} className="bg-white rounded-3xl shadow-xl p-8 w-full max-w-sm">
-        <div className="w-14 h-14 rounded-2xl bg-emerald-500 flex items-center justify-center text-white mx-auto mb-4">
-          <Landmark size={26} />
-        </div>
+    <div className="min-h-screen flex items-center justify-center p-4 relative bg-gradient-to-br from-nbe-800 via-nbe-700 to-nbe-500">
+      <div className="absolute top-4 end-4"><LangSwitch onDark /></div>
+      <form onSubmit={handleSubmit} className="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-sm border-t-4 border-gold-400">
+        <img src="/nbe-logo.svg" alt="National Bank of Egypt" className="h-16 w-auto mx-auto mb-4" />
         <h1 className="text-xl font-bold text-center">{t('loginTitle')}</h1>
         <p className="text-sm text-slate-500 text-center mt-1 mb-6">{t('loginSub')}</p>
 
@@ -62,7 +59,7 @@ export default function Login() {
 
         <button
           disabled={loading}
-          className="w-full bg-slate-900 text-white rounded-2xl py-3 font-medium hover:bg-slate-800 disabled:opacity-60"
+          className="w-full bg-nbe-700 text-white rounded-2xl py-3 font-medium hover:bg-nbe-800 disabled:opacity-60"
         >
           {loading ? t('loggingIn') : t('login')}
         </button>

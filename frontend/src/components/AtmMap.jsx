@@ -2,9 +2,9 @@ import { useAtmsStore } from '../store/atmsSlice'
 import { useT } from '../utils/i18n'
 
 export function atmColor(atm) {
-  if (atm.status === 'OFFLINE' || atm.status === 'MAINTENANCE') return '#e11d48'
-  if (atm.cashStatus === 'LOW' || atm.cashStatus === 'EMPTY') return '#d97706'
-  return '#10b981'
+  if (atm.status === 'OFFLINE' || atm.status === 'MAINTENANCE') return '#c8102e'
+  if (atm.cashStatus === 'LOW' || atm.cashStatus === 'EMPTY') return '#e08a00'
+  return '#0f7511'
 }
 
 export function matchesFilter(atm, filter) {
@@ -22,7 +22,7 @@ export default function AtmMap() {
 
   const lats = atms.map((a) => a.latitude)
   const lngs = atms.map((a) => a.longitude)
-  const minLat = Math.min(...lats), maxLat = Math.max(...lats)
+  const minLat = Math.min(...(lats.length ? lats : [0])), maxLat = Math.max(...lats)
   const minLng = Math.min(...lngs), maxLng = Math.max(...lngs)
   const pad = 40, W = 800, H = 420
   const x = (lng) => pad + ((lng - minLng) / (maxLng - minLng || 1)) * (W - pad * 2)
@@ -45,9 +45,9 @@ export default function AtmMap() {
       </svg>
       {atms.length === 0 && <p className="text-center text-sm text-slate-400 py-8">{t('noAtms')}</p>}
       <div className="flex gap-4 text-xs text-slate-500 mt-2">
-        <Legend color="#10b981" label={t('fOnline')} />
-        <Legend color="#d97706" label={t('fLowCash')} />
-        <Legend color="#e11d48" label={t('fOffline')} />
+        <Legend color="#0f7511" label={t('fOnline')} />
+        <Legend color="#e08a00" label={t('fLowCash')} />
+        <Legend color="#c8102e" label={t('fOffline')} />
       </div>
     </div>
   )

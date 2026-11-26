@@ -309,6 +309,55 @@ sars-project/
 
 ---
 
+
+## Quick start (no Docker)
+
+Mac/Linux (or Git Bash): `./run_local.sh`. Windows: double-click `run_local.bat` (needs Python 3.10+ from python.org with "Add to PATH", and Node.js).
+
+Starts the API (SQLite + in-memory channels, SMS logged to console), the admin dashboard and the kiosk, and seeds 8 demo ATMs.
+
+| What | URL / login |
+| --- | --- |
+| Admin dashboard | http://localhost:5173, `admin` / `admin12345` |
+| Kiosk (installed on ATM-001) | http://localhost:5174 |
+| API | http://localhost:8000/api/v1 |
+
+Demo flow: on the kiosk choose Withdrawal, enter 20000 (ATM-001 only holds 5000), see the redirect, pick an alternative, enter a phone number. The SMS appears in the backend log and a row shows up on the dashboard's Notifications page, with the phone number never stored. Run `manage.py simulate_heartbeats` and watch the dashboard map change live over the WebSocket.
+
+### Real SMS (Twilio)
+
+1. Create a Twilio account and note the Account SID, Auth Token and a Twilio phone number (https://console.twilio.com).
+2. Open `backend/.env` (created from `backend/.env.example` on the first run) and fill in:
+   ```
+   TWILIO_ACCOUNT_SID=AC...
+   TWILIO_AUTH_TOKEN=...
+   TWILIO_FROM_NUMBER=+1555...
+   ```
+3. Restart the backend. SMS is now sent for real. With the keys empty, the message is only printed in the backend console.
+
+### Free SMS from your Android phone (SMSGate)
+
+Twilio trials are not available in some countries (for example Egypt). The free alternative is to let your own Android phone send the texts through your SIM.
+
+1. On the phone install **SMS Gateway for Android** (Google Play, or https://github.com/capcom6/android-sms-gateway/releases) and allow the SMS permission.
+2. Open the app, switch on **Cloud Server**, tap **Start Service** and confirm **Sign Up**. The app shows a username and password.
+3. Put them in `backend/.env` and restart the backend:
+   ```
+   SMS_PROVIDER=auto
+   SMSGATE_URL=https://api.sms-gate.app/3rdparty/v1
+   SMSGATE_USERNAME=<username shown in the app>
+   SMSGATE_PASSWORD=<password shown in the app>
+   ```
+4. Keep the phone on, online, with the app running (turn off battery optimization for it).
+
+On the same Wi-Fi you can use Local mode instead: switch on **Local Server** and set `SMSGATE_URL=http://<phone-ip>:8080` with the username and password the app shows.
+
+Texts are sent from the phone's own number and count against its SMS plan; carriers may limit heavy sending, which is fine for a demo. In `auto` mode the order is Twilio (if its keys are set), then SMSGate, then console logging.
+
+Twilio trial accounts can only text numbers verified in the Twilio console. Local numbers such as `01012345678` are sent as `+20 1012345678` (`TWILIO_DEFAULT_COUNTRY_CODE`). A failed send shows as Failed on the dashboard's Notifications page. The phone number is never stored anywhere.
+
+With Docker, `docker-compose up --build` now also migrates and seeds on start. Kiosk key: `ATM_API_KEY` in `backend/.env` must equal `VITE_ATM_API_KEY` in `kiosk/.env`.
+
 ## Getting Started
 
 ### Prerequisites
@@ -465,3 +514,6 @@ Run these end-to-end before every release, in addition to the automated test sui
 **7. Data minimization regression check**
 
 - Complete test 2 fully, then inspect the database directly (`SELECT * FROM notifications_notification`) → confirm no column contains the phone number in any form.
+
+## واجهة الكشك (ATM)
+الكشك شكله دلوقتي زي ماكينة ATM حقيقية: إطار غامق، أزرار جانبية (soft keys) على الشمال واليمين جنب كل اختيار، ولوحة مفاتيح تحتها (تأكيد / تصحيح / إلغاء). الفلو: ترحيب ← رقم سري (شكلي فقط، مش بيتحقق منه ولا بيتحفظ) ← قائمة الخدمات ← المبلغ (مبالغ سريعة أو كتابة بالكيبورد) ← باقي الفلو زي ما هو. اللوجو في `kiosk/public` و `frontend/public` (ملفات محلية).

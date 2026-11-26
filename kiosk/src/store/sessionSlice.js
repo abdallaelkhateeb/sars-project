@@ -7,7 +7,7 @@ const initialState = {
   redirectReason: null,
   alternatives: [],
   chosenAtmId: null,
-  phoneNumber: null,
+  smsResult: null,
 };
 
 export const useSessionStore = create((set) => ({
@@ -35,7 +35,8 @@ export const useSessionStore = create((set) => ({
       step: 5,
     }),
 
-  setPhoneNumber: (phone) => set({ phoneNumber: phone }),
+  // Phone numbers are deliberately NOT kept in this store (NFR 4).
+  setSmsResult: (smsResult) => set({ smsResult }),
 
   resetSession: () => set(initialState),
 }));

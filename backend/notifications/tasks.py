@@ -37,7 +37,8 @@ def send_sms_task(self, notification_id, phone_number):
     try:
         get_provider().send(phone_number, message)
     except SmsDeliveryError as exc:
-        if self.request.retries < self.max_retries:
+        # Wrong credentials / missing config will not fix themselves: fail at once.
+        if exc.code not in ("AUTH_FAILED", "NOT_CONFIGURED") and self.request.retries < self.max_retries:
             raise self.retry(countdown=5 * 2 ** self.request.retries)
         logger.warning("SMS %s failed: %s", notification_id, exc.code)
         _mark_failed(notification, exc.code)
