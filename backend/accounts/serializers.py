@@ -1,20 +1,10 @@
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 
-class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
-    @classmethod
-    def get_token(cls, user):
-        token = super().get_token(user)
-        token["username"] = user.username
-        token["role"] = getattr(user, "role", "ADMIN")
-        return token
+class LoginSerializer(TokenObtainPairSerializer):
+    """POST /auth/login -> { access, refresh, user: { username, role } }"""
 
     def validate(self, attrs):
         data = super().validate(attrs)
-        data["user"] = {
-            "id": self.user.id,
-            "username": self.user.username,
-            "email": self.user.email,
-            "role": getattr(self.user, "role", "ADMIN"),
-        }
+        data["user"] = {"username": self.user.username, "role": self.user.role}
         return data

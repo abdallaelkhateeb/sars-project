@@ -3,8 +3,16 @@
 @tailwind utilities;
 
 body {
-  font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
-  background: linear-gradient(135deg, #e8fbf6 0%, #f6f1fb 50%, #e6f6fb 100%);
+  font-family: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(249, 198, 14, 0.10) 0%, transparent 40%),
+    linear-gradient(160deg, #f3f8f4 0%, #fbf9f0 55%, #eef5ef 100%);
+  background-attachment: fixed;
   min-height: 100vh;
-  color: #0f172a;
+  color: #10231a;
+}
+
+/* Cards get a hairline green edge so they read as banking panels. */
+.bg-white\/80 {
+  border: 1px solid rgba(15, 117, 17, 0.10);
 }

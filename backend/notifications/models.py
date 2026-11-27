@@ -29,6 +29,9 @@ class Notification(models.Model):
     requested_service = models.CharField(max_length=50, choices=Service.SERVICE_CHOICES)
     requested_amount = models.FloatField(null=True, blank=True)
 
+    # Why the customer was redirected (OFFLINE / MAINTENANCE / NO_CASH / INSUFFICIENT_CASH).
+    reason = models.CharField(max_length=30, blank=True, default="")
+
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=PENDING)
     celery_task_id = models.CharField(max_length=255, null=True, blank=True, unique=True)
 

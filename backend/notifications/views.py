@@ -2,7 +2,6 @@
 import uuid
 
 from django.shortcuts import get_object_or_404
-from kombu.exceptions import OperationalError
 from rest_framework import generics, status
 from rest_framework.exceptions import APIException
 from rest_framework.permissions import IsAuthenticated
@@ -46,17 +45,19 @@ class SendSmsView(APIView):
             atm=atm,
             requested_service=data["requestedService"],
             requested_amount=data.get("requestedAmount"),
+            reason=data.get("reason", ""),
             celery_task_id=task_id,
         )
 
         try:
             send_sms_task.apply_async(args=[task_id, phone_number], task_id=task_id)
-        except OperationalError:
+        except Exception:  # broker down or misconfigured: fail clearly, never leave a PENDING row
             notification.status = Notification.FAILED
             notification.failure_reason = "QUEUE_UNAVAILABLE"
             notification.save(update_fields=["status", "failure_reason", "updated_at"])
             raise QueueUnavailable()
 
+        notification.refresh_from_db()  # eager (no-Redis) mode may already be done
         return Response(
             {"taskId": task_id, "status": notification.status},
             status=status.HTTP_202_ACCEPTED,

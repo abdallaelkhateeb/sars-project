@@ -5,11 +5,10 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-RUN apt-get update && apt-get install -y libpq-dev gcc && rm -rf /var/lib/apt/lists/*
+
 
 COPY requirements.txt requirements-dev.txt /app/
-RUN pip install --upgrade pip && pip install -r requirements.txt
-
+RUN pip install --no-cache-dir --default-timeout=100 --retries 10 -r requirements.txt
 COPY . /app/
 
 # Use daphne for ASGI/WebSocket support

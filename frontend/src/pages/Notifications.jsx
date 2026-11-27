@@ -46,7 +46,7 @@ export default function Notifications() {
                 <td className="p-4 text-slate-500" dir="ltr">
                   {new Date(n.createdAt).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}
                 </td>
-                <td className="p-4 font-mono text-slate-400" dir="ltr">…ntf_{String(n.id).padStart(4, '0')}</td>
+                <td className="p-4 font-mono text-slate-400" dir="ltr">…{String(n.id).slice(-8)}</td>
               </tr>
             ))}
           </tbody>

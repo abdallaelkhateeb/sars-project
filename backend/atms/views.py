@@ -16,6 +16,7 @@ from common.api_key_auth import ApiKeyAuthentication
 from common.geo import haversine_km
 from common.pagination import StandardResultsSetPagination
 
+from .events import atm_payload, broadcast
 from .models import ATM, Service, HeartbeatLog
 from .serializers import (
     ATMCreateSerializer,
@@ -166,12 +167,15 @@ class HeartbeatView(APIView):
 
         serializer = HeartbeatSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        previous = (atm.status, atm.cash_status)
         serializer.save(atm=atm)
+        atm.refresh_from_db()
 
-        # Task 4 (consumers.py) will push this over WebSocket to
-        # DashboardConsumer here — group_send to "dashboard" group.
-        # Left as a TODO rather than a silent no-op so it's easy to grep for.
-        # TODO(محمد, Task 4): broadcast atm.status.updated / atm.alert here.
+        broadcast("atm.status.updated", atm_payload(atm))
+        if previous != (atm.status, atm.cash_status) and (
+            atm.status != ATM.ONLINE or atm.cash_status != ATM.AVAILABLE
+        ):
+            broadcast("atm.alert", atm_payload(atm))
 
         return Response(
             {
@@ -335,7 +339,6 @@ class NetworkStatsView(APIView):
                 "calculatedAt": timezone.now(),
             }
         )
-
 
 
 class KioskAtmDirectoryView(APIView):

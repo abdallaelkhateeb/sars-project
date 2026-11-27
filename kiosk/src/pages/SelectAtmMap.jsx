@@ -21,13 +21,14 @@ export default function SelectAtmMap() {
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const selectMachine = useSessionStore((s) => s.selectMachine);
+  const setSelectedAtm = useSessionStore((s) => s.setSelectedAtm);
 
   useEffect(() => {
     let active = true;
     listAtms()
-      .then((items) => {
+      .then((data) => {
         if (!active) return;
+        const items = Array.isArray(data) ? data : data?.atms ?? data?.results ?? [];
         const valid = items
           .map(normalizeAtm)
           .filter((a) => a.id && !Number.isNaN(a.latitude) && !Number.isNaN(a.longitude));
@@ -98,7 +99,11 @@ export default function SelectAtmMap() {
 
   return (
     <div
+      dir="rtl"
       style={{
+        maxWidth: "820px",
+        width: "100%",
+        margin: "0 auto",
         background: "rgba(255,255,255,0.96)",
         padding: "18px",
         borderRadius: "20px",
@@ -132,7 +137,7 @@ export default function SelectAtmMap() {
       <div
         style={{
           position: "relative",
-          height: "360px",
+          height: "400px",
           width: "100%",
           borderRadius: "14px",
           overflow: "hidden",
@@ -191,7 +196,7 @@ export default function SelectAtmMap() {
 
           <button
             type="button"
-            onClick={() => selectMachine(selected.id, selected.branchName)}
+            onClick={() => setSelectedAtm({ atmId: selected.id, name: selected.branchName })}
             style={{
               display: "flex",
               alignItems: "center",

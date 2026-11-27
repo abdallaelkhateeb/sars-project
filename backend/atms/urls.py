@@ -1,17 +1,15 @@
 # backend/atms/urls.py
 from django.urls import path
 
-from . import views
+from django.urls import re_path
+
+from . import consumers, views
 
 app_name = "atms"
 
 # --- REST endpoints (Task 3 — done) ---
 urlpatterns = [
-    path(
-        "atms/kiosk-directory",
-        views.KioskAtmDirectoryView.as_view(),
-        name="kiosk-atm-directory",
-    ),
+    path("atms/kiosk-directory", views.KioskAtmDirectoryView.as_view(), name="kiosk-atm-directory"),
     path(
         "atms/<str:atm_id>/transactions/attempt",
         views.TransactionAttemptView.as_view(),
@@ -50,5 +48,5 @@ urlpatterns = [
 # --- WebSocket routes (Task 4: consumers.py — still pending) ---
 # asgi.py imports this list directly - keep it in this file, not a separate routing.py
 websocket_urlpatterns = [
-    # re_path(r"ws/dashboard$", consumers.DashboardConsumer.as_asgi()),
+    re_path(r"^ws/dashboard/?$", consumers.DashboardConsumer.as_asgi()),
 ]

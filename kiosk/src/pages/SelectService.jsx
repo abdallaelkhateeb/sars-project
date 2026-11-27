@@ -1,282 +1,203 @@
-import React, { useEffect, useState } from "react";
-import { MapPin, ArrowRight } from "lucide-react";
+import React, { useState } from "react";
 import { useSessionStore } from "../store/sessionSlice";
-import {
-  attemptTransaction,
-  getAlternatives,
-  listAtms,
-} from "../services/api";
-import ServiceGrid from "../components/ServiceGrid";
-import AmountPad from "../components/AmountPad";
+import { attemptTransaction } from "../services/api";
+import Atm, { title, sub } from "../components/Atm";
+import { translations } from "../i18n";
 
 const MIN_LOADING_MS = 1200;
-
-const normalizeAtm = (raw) => ({
-  id: raw.atm_id ?? raw.atmId ?? raw.id,
-  branchName: raw.branch_name ?? raw.branchName ?? raw.name ?? "",
-  latitude: raw.latitude ?? null,
-  longitude: raw.longitude ?? null,
-});
+const MAX_WITHDRAWAL = 8000;
+const QUICK_RIGHT = [200, 500, 1000, 2000];
+const QUICK_LEFT = [3000, 5000, 8000];
 
 export default function SelectService() {
-  const [selectedService, setSelectedService] = useState("WITHDRAWAL");
+  const [view, setView] = useState("welcome");
+  const [pin, setPin] = useState("");
   const [amount, setAmount] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [atms, setAtms] = useState([]);
-  const [proceedMsg, setProceedMsg] = useState("");
+  const [amountError, setAmountError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const {
-    currentAtmId,
-    currentAtmName,
-    selectMachine,
-    setStep,
-    setRequestDetails,
-    setRedirect,
-  } = useSessionStore();
+  const { lang, selectedAtm, setRequestDetails, setRedirect, setApproved, resetSession } =
+    useSessionStore();
+  const t = translations[lang];
 
-  useEffect(() => {
-    let active = true;
-    listAtms()
-      .then((items) => {
-        if (!active) return;
-        setAtms(items.map(normalizeAtm).filter((a) => a.id));
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const currentAtm = atms.find((a) => a.id === currentAtmId);
-  const displayBranch =
-    currentAtmName || currentAtm?.branchName || "ماكينة الصراف الآلي";
-
-  const handleSubmit = async () => {
-    setProceedMsg("");
-    setIsSubmitting(true);
-    setRequestDetails(selectedService, Number(amount));
-
+  const submit = async (service, amt) => {
+    if (busy) return;
+    if (service === "WITHDRAWAL") {
+      const n = Number(amt);
+      if (!n || n < 50) return setAmountError(t.errMinAmount);
+      if (n > MAX_WITHDRAWAL) return setAmountError(t.errMaxLimit);
+      if (n % 50 !== 0) return setAmountError(t.errMultiple50);
+    }
+    setAmountError("");
+    setBusy(true);
+    setRequestDetails(service, Number(amt));
     const startTime = Date.now();
-
+    const pad = async () => {
+      const remaining = MIN_LOADING_MS - (Date.now() - startTime);
+      if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
+    };
     try {
-      const response = await attemptTransaction(
-        selectedService,
-        Number(amount),
-        currentAtmId,
-      );
-
-      const elapsed = Date.now() - startTime;
-      const remaining = MIN_LOADING_MS - elapsed;
-      if (remaining > 0) {
-        await new Promise((resolve) => setTimeout(resolve, remaining));
-      }
-
+      const response = await attemptTransaction(service, Number(amt));
+      await pad();
       if (response.outcome === "REDIRECT") {
-        let alts = Array.isArray(response.alternatives)
-          ? response.alternatives
-          : [];
-
-        if (alts.length === 0) {
-          try {
-            const routingRes = await getAlternatives(
-              selectedService,
-              Number(amount) || null,
-              currentAtm?.latitude ?? 30.0444,
-              currentAtm?.longitude ?? 31.2357,
-              currentAtmId,
-            );
-            alts =
-              routingRes?.alternatives ??
-              routingRes?.results ??
-              routingRes?.data ??
-              (Array.isArray(routingRes) ? routingRes : []);
-          } catch (e) {
-            console.error("Fallback routing failed:", e);
-          }
-        }
-
-        setRedirect(response.reason || "OFFLINE", alts);
+        setRedirect(response.reason, response.alternatives);
       } else {
-        useSessionStore.setState({ step: 6 });
-        setIsSubmitting(false);
+        setApproved();
       }
     } catch (error) {
       console.error("Transaction failed:", error);
-
-      const elapsed = Date.now() - startTime;
-      const remaining = MIN_LOADING_MS - elapsed;
-      if (remaining > 0) {
-        await new Promise((resolve) => setTimeout(resolve, remaining));
-      }
-
+      await pad();
       setRedirect("OFFLINE", []);
     }
   };
 
-  return (
-    <div
-      style={{
-        background: "rgba(255,255,255,0.96)",
-        padding: "18px",
-        borderRadius: "20px",
-        minHeight: "440px",
-        display: "flex",
-        flexDirection: "column",
-        boxSizing: "border-box",
-        overflow: "hidden",
-        boxShadow: "0 14px 34px rgba(9, 51, 31, 0.22)",
-      }}
-    >
-      {/* قائمة التبديل السريع بين الماكينات + زرار الخريطة */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          background: "#F7F8F6",
-          border: "1px solid rgba(0, 101, 71, 0.18)",
-          borderRadius: "12px",
-          padding: "8px 10px",
-          marginBottom: "16px",
-        }}
+  const toMenu = () => {
+    setAmount("");
+    setAmountError("");
+    setView("menu");
+  };
+
+  if (view === "welcome") {
+    return (
+      <Atm
+        tone="dark"
+        right={[null, null, null, { label: t.start, onClick: () => setView("pin"), active: true }]}
+        left={[null, null, null, { label: t.changeAtm, onClick: resetSession }]}
+        keypad={{ onEnter: () => setView("pin"), onCancel: resetSession }}
       >
-        <MapPin size={16} color="#006547" style={{ flexShrink: 0 }} />
-
-        <select
-          dir="ltr"
-          value={currentAtmId}
-          onChange={(e) => {
-            const chosen = atms.find((a) => a.id === e.target.value);
-            setProceedMsg("");
-            selectMachine(e.target.value, chosen?.branchName || "");
-          }}
-          style={{
-            flex: 1,
-            minWidth: 0,
-            fontSize: "12px",
-            fontWeight: "600",
-            padding: "6px 8px",
-            borderRadius: "8px",
-            border: "1px solid rgba(0, 101, 71, 0.2)",
-            background: "#fff",
-            color: "#09331F",
-            cursor: "pointer",
-            textOverflow: "ellipsis",
-            overflow: "hidden",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {atms.length > 0 ? (
-            atms.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.branchName || displayBranch}
-              </option>
-            ))
-          ) : (
-            <option value={currentAtmId}>{displayBranch}</option>
-          )}
-        </select>
-
-        <button
-          type="button"
-          onClick={() => setStep(0)}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "4px",
-            background: "#fff",
-            color: "#006547",
-            border: "1px solid rgba(0, 101, 71, 0.25)",
-            borderRadius: "8px",
-            padding: "6px 10px",
-            fontSize: "11px",
-            fontWeight: "700",
-            cursor: "pointer",
-            flexShrink: 0,
-          }}
-        >
-          <ArrowRight size={13} />
-          <span>الخريطة</span>
-        </button>
-      </div>
-
-      {proceedMsg && (
         <div
           style={{
-            background: "rgba(0, 101, 71, 0.1)",
-            border: "1px solid rgba(0, 101, 71, 0.3)",
-            color: "#006547",
-            fontSize: "11.5px",
-            fontWeight: "600",
-            padding: "8px 10px",
-            borderRadius: "10px",
-            marginBottom: "12px",
+            background: "#fff",
+            borderRadius: "16px",
+            padding: "14px 26px",
+            boxShadow: "0 10px 30px rgba(0,0,0,.35)",
+            borderBottom: "5px solid #F89C1C",
           }}
         >
-          {proceedMsg}
+          <img src="/nbe-logo.svg" alt="National Bank of Egypt" style={{ height: "76px", display: "block" }} />
         </div>
-      )}
+        <div style={{ fontSize: "27px", fontWeight: 800, marginTop: "18px" }}>{t.welcome}</div>
+        <div style={{ fontSize: "14px", color: "#F89C1C", fontWeight: 700, marginTop: "4px" }}>
+          {selectedAtm?.name || t.defaultBranch}
+        </div>
+        <div style={{ fontSize: "14.5px", opacity: 0.92, marginTop: "6px" }}>{t.welcomeSub}</div>
+      </Atm>
+    );
+  }
 
-      {/* العنوان مع The Bullet */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "10px",
-          marginBottom: "14px",
+  if (view === "pin") {
+    const digit = (d) => setPin((p) => (p.length < 4 ? p + d : p));
+    const ok = () => pin.length === 4 && setView("menu");
+    return (
+      <Atm
+        right={[null, null, null, { label: t.continueBtn, onClick: ok, disabled: pin.length < 4, active: true }]}
+        left={[null, null, null, { label: t.cancelBtn, onClick: () => { setPin(""); setView("welcome"); }, danger: true }]}
+        keypad={{
+          onDigit: digit,
+          onClear: () => setPin((p) => p.slice(0, -1)),
+          onEnter: ok,
+          onCancel: () => { setPin(""); setView("welcome"); },
         }}
       >
-        <span
-          style={{
-            width: "4px",
-            height: "32px",
-            borderRadius: "4px",
-            background: "#F89C1C",
-            flexShrink: 0,
-          }}
-        />
-        <div>
-          <div style={{ fontSize: "16px", fontWeight: "700", color: "#09331F" }}>
-            اختر الخدمة
-          </div>
-          <div style={{ fontSize: "11.5px", color: "#64665D" }}>
-            يرجى اختيار نوع العملية المطلوبة
-          </div>
+        <div style={title}>{t.enterPin}</div>
+        <p style={sub}>{t.pinSub}</p>
+        <div dir="ltr" style={{ display: "flex", gap: "14px", margin: "18px 0 8px" }}>
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              style={{
+                width: "46px",
+                height: "54px",
+                borderRadius: "8px",
+                background: "#fff",
+                border: "2px solid #006547",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "30px",
+                color: "#09331F",
+              }}
+            >
+              {i < pin.length ? "●" : ""}
+            </div>
+          ))}
         </div>
-      </div>
+        <p style={{ ...sub, fontSize: "11.5px" }}>{t.pinDemo}</p>
+      </Atm>
+    );
+  }
 
-      <ServiceGrid
-        selectedService={selectedService}
-        onSelect={setSelectedService}
-      />
-
-      {selectedService === "WITHDRAWAL" ? (
-        <AmountPad
-          amount={amount}
-          setAmount={setAmount}
-          onSubmit={handleSubmit}
-          isSubmitting={isSubmitting}
-        />
-      ) : (
-        <button
-          onClick={handleSubmit}
-          disabled={isSubmitting}
+  if (view === "amount") {
+    const digit = (d) => {
+      setAmountError("");
+      setAmount((a) => (a.length < 5 ? a + d : a));
+    };
+    const go = () => submit("WITHDRAWAL", amount);
+    const quick = (n) => ({
+      label: `${n.toLocaleString("en-US")} ${t.egp}`,
+      onClick: () => submit("WITHDRAWAL", n),
+    });
+    return (
+      <Atm
+        right={QUICK_RIGHT.map(quick)}
+        left={[...QUICK_LEFT.map(quick), { label: t.back, onClick: toMenu, danger: true }]}
+        keypad={{
+          onDigit: digit,
+          onClear: () => { setAmountError(""); setAmount((a) => a.slice(0, -1)); },
+          onEnter: go,
+          onCancel: toMenu,
+        }}
+      >
+        <div style={title}>{t.cashWithdrawal}</div>
+        <p style={sub}>{t.amountSub}</p>
+        <div
+          dir="ltr"
           style={{
-            marginTop: "auto",
-            background: "#006547",
-            color: "#fff",
-            padding: "13px",
-            borderRadius: "13px",
-            border: "none",
-            fontSize: "13px",
-            fontWeight: "600",
-            cursor: "pointer",
-            opacity: isSubmitting ? 0.7 : 1,
+            marginTop: "12px",
+            minWidth: "230px",
+            background: "#fff",
+            border: `2px solid ${amountError ? "#c8102e" : "#006547"}`,
+            borderRadius: "10px",
+            padding: "8px 16px",
+            display: "flex",
+            alignItems: "baseline",
+            justifyContent: "center",
+            gap: "8px",
           }}
         >
-          {isSubmitting ? "جارٍ المعالجة..." : "متابعة"}
-        </button>
-      )}
-    </div>
+          <span data-testid="amount" style={{ fontFamily: '"IBM Plex Mono", monospace', fontSize: "30px", fontWeight: 600 }}>
+            {amount || <span style={{ color: "#b8c2b8" }}>0</span>}
+          </span>
+          <span style={{ fontSize: "13px", color: "#4b5f4f" }}>EGP</span>
+        </div>
+        <div style={{ minHeight: "20px", fontSize: "12px", color: "#c8102e", fontWeight: 600, marginTop: "6px" }}>
+          {amountError}
+        </div>
+        <p style={{ ...sub, fontSize: "11.5px" }}>{t.amountLimitHint}</p>
+      </Atm>
+    );
+  }
+
+  const svc = (label, id) => ({
+    label,
+    onClick: () => (id === "WITHDRAWAL" ? setView("amount") : submit(id, 0)),
+  });
+  return (
+    <Atm
+      right={[svc(t.withdrawal, "WITHDRAWAL"), svc(t.deposit, "DEPOSIT")]}
+      left={[
+        svc(t.currencyExchange, "CURRENCY_EXCHANGE"),
+        null,
+        null,
+        { label: t.endSession, onClick: () => { setPin(""); setView("welcome"); }, danger: true },
+      ]}
+      keypad={{ onCancel: () => { setPin(""); setView("welcome"); } }}
+    >
+      <div style={title}>{t.selectService}</div>
+      <p style={sub}>{t.selectServiceSub}</p>
+      <p style={{ ...sub, fontSize: "12px", marginTop: "10px", fontWeight: 600, color: "#006547" }}>
+        {selectedAtm?.name || t.defaultBranch}
+      </p>
+    </Atm>
   );
 }
