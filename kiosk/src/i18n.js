@@ -198,3 +198,109 @@ export const translations = {
     done: "Done",
   },
 };
+
+const BRANCH_DICT = {
+  "المهندسين": "Mohandessin",
+  "الزمالك": "Zamalek",
+  "المعادي": "Maadi",
+  "مدينة نصر": "Nasr City",
+  "مصر الجديدة": "Heliopolis",
+  "الدقي": "Dokki",
+  "وسط البلد": "Downtown",
+  "العجوزة": "Agouza",
+  "القاهرة": "Cairo",
+  "الجيزة": "Giza",
+  "الإسكندرية": "Alexandria",
+  "الدقهلية": "Dakahlia",
+  "الشرقية": "Sharqia",
+  "القليوبية": "Qalyubia",
+  "الغربية": "Gharbia",
+  "البحيرة": "Beheira",
+  "المنوفية": "Monufia",
+  "كفر الشيخ": "Kafr El-Sheikh",
+  "دمياط": "Damietta",
+  "بورسعيد": "Port Said",
+  "الإسماعيلية": "Ismailia",
+  "السويس": "Suez",
+  "الفيوم": "Fayoum",
+  "بني سويف": "Beni Suef",
+  "المنيا": "Minya",
+  "أسيوط": "Assiut",
+  "سوهاج": "Sohag",
+  "قنا": "Qena",
+  "الأقصر": "Luxor",
+  "أسوان": "Aswan",
+  "البحر الأحمر": "Red Sea",
+  "جنوب سيناء": "South Sinai",
+  "مطروح": "Matrouh",
+  "التجمع الخامس": "5th Settlement",
+  "التجمع الأول": "1st Settlement",
+  "الشروق": "El Shorouk",
+  "الرحاب": "El Rehab",
+  "مدينتي": "Madinaty",
+  "شبرا الخيمة": "Shubra El-Kheima",
+  "شبرا": "Shubra",
+  "العباسية": "Abbassia",
+  "حلوان": "Helwan",
+  "المقطم": "Mokattam",
+  "المرج": "El Marg",
+  "عين شمس": "Ain Shams",
+  "الزيتون": "El Zeitoun",
+  "جاردن سيتي": "Garden City",
+  "المنيل": "El Manial",
+  "دار السلام": "Dar El Salam",
+  "القطامية": "Katameya",
+  "الشيخ زايد": "Sheikh Zayed",
+  "6 أكتوبر": "6th of October",
+  "حدائق الأهرام": "Hadayek Al Ahram",
+  "الهرم": "Haram",
+  "فيصل": "Faisal",
+  "إمبابة": "Imbaba",
+  "الوراق": "El Warraq",
+  "بولاق الدكرور": "Boulaq El Dakrour",
+  "العمرانية": "Omraneya",
+  "المريوطية": "Mariouteya",
+  "الحوامدية": "El Hawamdeya",
+  "البدرشين": "El Badrashein",
+  "محطة الرمل": "Raml Station",
+  "سموحة": "Smouha",
+  "سيدي جابر": "Sidi Gaber",
+  "ستانلي": "Stanley",
+  "ميامي": "Miami",
+  "المنتزه": "Montazah",
+  "العجمي": "Agami",
+  "لوران": "Louran",
+  "جليم": "Glim",
+  "الإبراهيمية": "Ibrahimia",
+  "محرم بك": "Moharam Bek",
+  "الأربعين": "El Arbaeen",
+  "بورتوفيق": "Port Tawfik",
+  "العاشر من رمضان": "10th of Ramadan",
+  "العبور": "Obour",
+  "بنها": "Banha",
+  "طنطا - البحر": "Tanta - El Bahr",
+  "المنصورة - المشاية": "Mansoura - El Mashaya",
+  "المنصورة - الجامعة": "Mansoura - University",
+  "الغردقة - شيراتون": "Hurghada - Sheraton",
+  "شرم الشيخ - خليج نعمة": "Sharm El-Sheikh - Naama Bay",
+  "العلمين الجديدة": "New Alamein",
+};
+
+const BRANCH_KEYS = Object.keys(BRANCH_DICT).sort((a, b) => b.length - a.length);
+
+export function formatBranchName(name, lang) {
+  if (!name) return "";
+  if (lang !== "en") return name;
+
+  let clean = name.replace(/^فرع\s+/, "").trim();
+  for (const ar of BRANCH_KEYS) {
+    if (clean.includes(ar)) {
+      clean = clean.split(ar).join(BRANCH_DICT[ar]);
+    }
+  }
+  if (/[\u0600-\u06FF]/.test(clean)) {
+    const numMatch = clean.match(/#\d+/);
+    return `NBE Branch${numMatch ? ` ${numMatch[0]}` : ""}`;
+  }
+  return `${clean} Branch`;
+}

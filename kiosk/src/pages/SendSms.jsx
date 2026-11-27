@@ -1,11 +1,19 @@
 import React, { useState } from "react";
 import { useSessionStore } from "../store/sessionSlice";
 import { getSmsStatus, requestSms } from "../services/api";
+import { formatBranchName } from "../i18n";
 
 const PHONE_REGEX = /^\+?[0-9]{8,15}$/;
+const GREEN = "#006547";
+const VELVET_LIGHT = "#0C784D";
+const DARK = "#09331F";
+const ORANGE = "#F79C1E";
+const CHARCOAL = "#64665D";
 
 export default function SendSms() {
   const store = useSessionStore();
+  const isEn = store.lang === "en";
+
   const chosenAtmId =
     store.chosenAtmId ||
     store.alternatives?.[0]?.atmId ||
@@ -15,8 +23,11 @@ export default function SendSms() {
   const selectedAtm = (store.alternatives || []).find(
     (a) => (a.atmId ?? a.id ?? a.atm_id) === chosenAtmId,
   );
-  const branchName =
-    selectedAtm?.branchName ?? selectedAtm?.branch_name ?? "الماكينة البديلة";
+  const rawBranchName =
+    selectedAtm?.branchName ??
+    selectedAtm?.branch_name ??
+    (isEn ? "Alternative ATM" : "الماكينة البديلة");
+  const branchName = formatBranchName(rawBranchName, store.lang);
 
   const requestedService = store.requestedService || "WITHDRAWAL";
   const requestedAmount = store.requestedAmount ?? null;
@@ -38,7 +49,11 @@ export default function SendSms() {
         }
         if (current === "FAILED") {
           setStatus("failed");
-          setErrorMsg("تعذر إرسال الرسالة النصية في الوقت الحالي.");
+          setErrorMsg(
+            isEn
+              ? "Unable to send SMS at the moment."
+              : "تعذر إرسال الرسالة النصية في الوقت الحالي.",
+          );
           return;
         }
       } catch {}
@@ -52,7 +67,11 @@ export default function SendSms() {
 
     const cleaned = phone.replace(/[\s\-()]/g, "");
     if (!PHONE_REGEX.test(cleaned)) {
-      setErrorMsg("يرجى إدخال رقم هاتف محمول صحيح (مثال: 01012345678).");
+      setErrorMsg(
+        isEn
+          ? "Please enter a valid mobile number (e.g. 01012345678)."
+          : "يرجى إدخال رقم هاتف محمول صحيح (مثال: 01012345678).",
+      );
       return;
     }
 
@@ -66,7 +85,11 @@ export default function SendSms() {
         setStatus("sent");
       }
     } catch {
-      setErrorMsg("حدث خطأ أثناء إرسال الرسالة، يرجى المحاولة مرة أخرى.");
+      setErrorMsg(
+        isEn
+          ? "An error occurred while sending the SMS. Please try again."
+          : "حدث خطأ أثناء إرسال الرسالة، يرجى المحاولة مرة أخرى.",
+      );
       setStatus("failed");
     }
   };
@@ -75,18 +98,35 @@ export default function SendSms() {
 
   return (
     <div
+      dir={isEn ? "ltr" : "rtl"}
       style={{
-        background: "rgba(255,255,255,0.92)",
-        padding: "18px",
+        background: "rgba(255, 255, 255, 0.88)",
+        backdropFilter: "blur(8px)",
+        padding: "16px 18px",
         borderRadius: "16px",
-        minHeight: "420px",
+        border: "1px solid rgba(0, 101, 71, 0.16)",
+        boxShadow: "0 6px 20px rgba(9, 51, 31, 0.06)",
+        minHeight: "410px",
         display: "flex",
         flexDirection: "column",
         boxSizing: "border-box",
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-        <span style={{ fontSize: "12px", fontWeight: "700", color: "#101B2D" }}>توجيه العميل</span>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
+          <span
+            style={{
+              width: "4px",
+              height: "14px",
+              borderRadius: "99px",
+              background: ORANGE,
+              display: "inline-block",
+            }}
+          />
+          <span style={{ fontSize: "12px", fontWeight: 800, color: DARK }}>
+            {isEn ? "Customer Routing" : "توجيه العميل"}
+          </span>
+        </div>
         {!isFinished && (
           <button
             type="button"
@@ -94,28 +134,30 @@ export default function SendSms() {
             style={{
               background: "transparent",
               border: "none",
-              color: "#57657C",
+              color: CHARCOAL,
               fontSize: "12px",
-              fontWeight: "600",
+              fontWeight: 700,
               cursor: "pointer",
             }}
           >
-            العودة إلى البدائل
+            {isEn ? "Back to Alternatives" : "العودة إلى البدائل"}
           </button>
         )}
       </div>
 
       <div
         style={{
-          background: "rgba(34,197,94,0.08)",
-          border: "1px solid rgba(34,197,94,0.3)",
+          background: "rgba(0, 101, 71, 0.07)",
+          border: "1px solid rgba(0, 101, 71, 0.25)",
           borderRadius: "12px",
           padding: "10px 12px",
-          marginBottom: "16px",
+          marginBottom: "14px",
         }}
       >
-        <div style={{ fontSize: "11px", color: "#15803D", fontWeight: "600" }}>الماكينة المختارة</div>
-        <div style={{ fontSize: "13.5px", fontWeight: "700", color: "#101B2D", marginTop: "2px" }}>
+        <div style={{ fontSize: "11px", color: GREEN, fontWeight: 700 }}>
+          {isEn ? "Selected ATM" : "الماكينة المختارة"}
+        </div>
+        <div style={{ fontSize: "13.5px", fontWeight: 800, color: DARK, marginTop: "2px" }}>
           {branchName}
         </div>
       </div>
@@ -137,50 +179,56 @@ export default function SendSms() {
               width: "48px",
               height: "48px",
               borderRadius: "50%",
-              background: "rgba(34,197,94,0.15)",
-              color: "#15803D",
+              background: "rgba(0, 101, 71, 0.14)",
+              color: GREEN,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               fontSize: "22px",
-              fontWeight: "700",
+              fontWeight: 800,
             }}
           >
             ✓
           </div>
-          <div style={{ fontSize: "16px", fontWeight: "700", color: "#101B2D" }}>
-            {status === "sent" ? "تم إرسال التفاصيل إلى هاتفكم" : "تم استلام الطلب وجارٍ الإرسال"}
+          <div style={{ fontSize: "16px", fontWeight: 800, color: DARK }}>
+            {status === "sent"
+              ? (isEn ? "Details Sent to Your Phone" : "تم إرسال التفاصيل إلى هاتفكم")
+              : (isEn ? "Request Queued for Delivery" : "تم استلام الطلب وجارٍ الإرسال")}
           </div>
-          <div style={{ fontSize: "12px", color: "#57657C", lineHeight: 1.6 }}>
-            تم إرسال عنوان الفرع ورابط الاتجاهات في رسالة نصية. لا يتم الاحتفاظ برقم الهاتف حفاظاً على خصوصيتكم.
+          <div style={{ fontSize: "12px", color: CHARCOAL, lineHeight: 1.6 }}>
+            {isEn
+              ? "Branch address and map directions have been sent via SMS. Your phone number is not stored."
+              : "تم إرسال عنوان الفرع ورابط الاتجاهات في رسالة نصية. لا يتم الاحتفاظ برقم الهاتف حفاظاً على خصوصيتكم."}
           </div>
 
           <button
             type="button"
             onClick={() => store.resetSession(false)}
             style={{
-              marginTop: "18px",
+              marginTop: "16px",
               width: "100%",
-              background: "#101B2D",
+              background: `linear-gradient(135deg, ${VELVET_LIGHT} 0%, ${DARK} 100%)`,
               color: "#fff",
-              padding: "13px",
-              borderRadius: "13px",
-              border: "none",
+              padding: "12px",
+              borderRadius: "12px",
+              border: "1px solid rgba(230, 210, 135, 0.35)",
               fontSize: "13px",
-              fontWeight: "600",
+              fontWeight: 700,
               cursor: "pointer",
             }}
           >
-            إنهاء والعودة إلى الخريطة
+            {isEn ? "Finish & Return to Map" : "إنهاء والعودة إلى الخريطة"}
           </button>
         </div>
       ) : (
         <form onSubmit={handleSubmit} style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: "15.5px", fontWeight: "700", color: "#101B2D" }}>
-            إرسال تفاصيل الماكينة عبر رسالة نصية
+          <div style={{ fontSize: "15.5px", fontWeight: 800, color: DARK }}>
+            {isEn ? "Send ATM Details via SMS" : "إرسال تفاصيل الماكينة عبر رسالة نصية"}
           </div>
-          <div style={{ fontSize: "12px", color: "#57657C", marginTop: "4px", marginBottom: "14px" }}>
-            يرجى إدخال رقم الهاتف المحمول لإرسال العنوان ورابط الخريطة فوراً
+          <div style={{ fontSize: "12px", color: CHARCOAL, marginTop: "4px", marginBottom: "14px" }}>
+            {isEn
+              ? "Enter your mobile number to receive the address and map link immediately"
+              : "يرجى إدخال رقم الهاتف المحمول لإرسال العنوان ورابط الخريطة فوراً"}
           </div>
 
           <input
@@ -194,9 +242,9 @@ export default function SendSms() {
               width: "100%",
               padding: "12px 14px",
               borderRadius: "12px",
-              border: "1.5px solid rgba(16,27,45,0.2)",
+              border: "1.5px solid rgba(0, 101, 71, 0.25)",
               background: "#fff",
-              color: "#101B2D",
+              color: DARK,
               fontSize: "15px",
               fontFamily: '"IBM Plex Mono", monospace',
               textAlign: "center",
@@ -211,7 +259,7 @@ export default function SendSms() {
                 marginTop: "10px",
                 fontSize: "11.5px",
                 color: "#B91C1C",
-                background: "rgba(185,28,28,0.08)",
+                background: "rgba(185, 28, 28, 0.08)",
                 padding: "8px 10px",
                 borderRadius: "8px",
               }}
@@ -225,22 +273,22 @@ export default function SendSms() {
             disabled={status === "sending" || status === "polling" || !phone.trim()}
             style={{
               marginTop: "auto",
-              background: "#101B2D",
+              background: `linear-gradient(135deg, ${VELVET_LIGHT} 0%, ${DARK} 100%)`,
               color: "#fff",
-              padding: "13px",
-              borderRadius: "13px",
-              border: "none",
+              padding: "12px",
+              borderRadius: "12px",
+              border: "1px solid rgba(230, 210, 135, 0.35)",
               fontSize: "13px",
-              fontWeight: "600",
-              cursor: "pointer",
+              fontWeight: 700,
+              cursor: status === "sending" || status === "polling" || !phone.trim() ? "default" : "pointer",
               opacity: status === "sending" || status === "polling" || !phone.trim() ? 0.6 : 1,
             }}
           >
             {status === "sending"
-              ? "جارٍ الإرسال..."
+              ? (isEn ? "Sending..." : "جارٍ الإرسال...")
               : status === "polling"
-                ? "جارٍ تأكيد وصول الرسالة..."
-                : "إرسال الرسالة"}
+                ? (isEn ? "Confirming delivery..." : "جارٍ تأكيد وصول الرسالة...")
+                : (isEn ? "Send SMS" : "إرسال الرسالة")}
           </button>
         </form>
       )}

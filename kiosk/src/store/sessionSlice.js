@@ -2,6 +2,7 @@ import { create } from "zustand";
 
 const initialState = {
   step: 0,
+  langSelected: false,
   selectedAtm: null,
   requestedService: null,
   requestedAmount: null,
@@ -15,11 +16,13 @@ export const useSessionStore = create((set) => ({
   ...initialState,
   lang: "ar",
 
+  selectLang: (lang) => set({ lang, langSelected: true }),
+
   toggleLang: () => set((s) => ({ lang: s.lang === "ar" ? "en" : "ar" })),
 
   setStep: (step) => set({ step }),
 
-  setSelectedAtm: (atm) => set({ selectedAtm: atm, step: 1 }),
+  setSelectedAtm: (atm) => set({ selectedAtm: atm, step: 1, langSelected: false }),
 
   setRequestDetails: (service, amount) =>
     set({ requestedService: service, requestedAmount: amount, step: 2 }),
@@ -33,5 +36,5 @@ export const useSessionStore = create((set) => ({
 
   setSmsResult: (smsResult) => set({ smsResult }),
 
-  resetSession: () => set((s) => ({ ...initialState, lang: s.lang })),
+  resetSession: () => set((s) => ({ ...initialState, lang: s.lang, langSelected: true })),
 }));

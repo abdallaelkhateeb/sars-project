@@ -16,9 +16,9 @@ export default function SelectService() {
   const [amountError, setAmountError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const { lang, selectedAtm, setRequestDetails, setRedirect, setApproved, resetSession } =
+  const { lang, setRequestDetails, setRedirect, setApproved, resetSession } =
     useSessionStore();
-  const t = translations[lang];
+  const t = translations[lang] || translations.ar;
 
   const submit = async (service, amt) => {
     if (busy) return;
@@ -71,16 +71,13 @@ export default function SelectService() {
             borderRadius: "16px",
             padding: "14px 26px",
             boxShadow: "0 10px 30px rgba(0,0,0,.35)",
-            borderBottom: "5px solid #F89C1C",
+            borderBottom: "5px solid #F79C1E",
           }}
         >
-          <img src="/nbe-logo.svg" alt="National Bank of Egypt" style={{ height: "76px", display: "block" }} />
+          <img src="/nbe-logo.svg" alt="National Bank of Egypt" style={{ height: "72px", display: "block" }} />
         </div>
-        <div style={{ fontSize: "27px", fontWeight: 800, marginTop: "18px" }}>{t.welcome}</div>
-        <div style={{ fontSize: "14px", color: "#F89C1C", fontWeight: 700, marginTop: "4px" }}>
-          {selectedAtm?.name || t.defaultBranch}
-        </div>
-        <div style={{ fontSize: "14.5px", opacity: 0.92, marginTop: "6px" }}>{t.welcomeSub}</div>
+        <div style={{ fontSize: "26px", fontWeight: 800, marginTop: "16px" }}>{t.welcome}</div>
+        <div style={{ fontSize: "14px", opacity: 0.92, marginTop: "8px" }}>{t.welcomeSub}</div>
       </Atm>
     );
   }
@@ -195,9 +192,6 @@ export default function SelectService() {
     >
       <div style={title}>{t.selectService}</div>
       <p style={sub}>{t.selectServiceSub}</p>
-      <p style={{ ...sub, fontSize: "12px", marginTop: "10px", fontWeight: 600, color: "#006547" }}>
-        {selectedAtm?.name || t.defaultBranch}
-      </p>
     </Atm>
   );
 }

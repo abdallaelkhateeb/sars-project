@@ -6,6 +6,21 @@ from django.utils import timezone
 
 from atms.models import ATM, HeartbeatLog
 
+PROTECTED_ATMS = {f"ATM-{i:03d}" for i in range(1, 9)}
+
+# مطابق تماماً لـ BASE_ATMS في seed_demo.py:
+# atm_id: (status, cash_status, current_cash_balance)
+FIXED_ATM_STATES = {
+    "ATM-001": (ATM.ONLINE, ATM.AVAILABLE, 250000.0),
+    "ATM-002": (ATM.ONLINE, ATM.LOW, 1500.0),
+    "ATM-003": (ATM.OFFLINE, ATM.EMPTY, 0.0),
+    "ATM-004": (ATM.ONLINE, ATM.AVAILABLE, 180000.0),
+    "ATM-005": (ATM.MAINTENANCE, ATM.AVAILABLE, 90000.0),
+    "ATM-006": (ATM.ONLINE, ATM.AVAILABLE, 120000.0),
+    "ATM-007": (ATM.ONLINE, ATM.AVAILABLE, 300000.0),
+    "ATM-008": (ATM.ONLINE, ATM.EMPTY, 0.0),
+}
+
 
 class Command(BaseCommand):
     help = "Simulate live ATM cash balance, status changes, and heartbeats."
@@ -20,8 +35,23 @@ class Command(BaseCommand):
         parser.add_argument(
             "--include-demo",
             action="store_true",
-            help="Also modify ATM-001 (excluded by default to keep Kiosk demo predictable)",
+            help="Also modify ATM-001..ATM-008 (excluded by default to keep Kiosk demo predictable)",
         )
+
+    def _restore_protected_atms(self, now):
+        for atm_id, (st, cash_st, bal) in FIXED_ATM_STATES.items():
+            updated = ATM.objects.filter(atm_id=atm_id).update(
+                status=st,
+                cash_status=cash_st,
+                current_cash_balance=bal,
+                last_heartbeat_at=now,
+            )
+            if updated:
+                HeartbeatLog.objects.create(
+                    atm_id=atm_id,
+                    status=st,
+                    cash_status=cash_st,
+                )
 
     def handle(self, *args, **options):
         interval = options["interval"]
@@ -33,11 +63,17 @@ class Command(BaseCommand):
             )
         )
 
+        if not include_demo:
+            self._restore_protected_atms(timezone.now())
+            self.stdout.write(
+                "Protected ATM-001..ATM-008 restored to fixed demo states and excluded from simulation."
+            )
+
         try:
             while True:
                 qs = ATM.objects.all()
                 if not include_demo:
-                    qs = qs.exclude(atm_id="ATM-001")
+                    qs = qs.exclude(atm_id__in=PROTECTED_ATMS)
 
                 atms = list(qs)
                 if not atms:
