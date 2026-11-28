@@ -66,6 +66,8 @@ class ATMListSerializer(serializers.ModelSerializer):
         fields = [
             "atmId",
             "branchName",
+            "address",
+            "landmark",
             "status",
             "cashStatus",
             "services",
