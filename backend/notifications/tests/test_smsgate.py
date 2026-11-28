@@ -22,7 +22,10 @@ class FakeResp(io.BytesIO):
 
 class SmsGateTests(SimpleTestCase):
     def test_endpoint_detection(self):
-        self.assertEqual(smsgate_endpoint("https://api.sms-gate.app/3rdparty/v1"), "https://api.sms-gate.app/3rdparty/v1/messages")
+        self.assertEqual(
+            smsgate_endpoint("https://api.sms-gate.app/3rdparty/v1"),
+            "https://api.sms-gate.app/3rdparty/v1/messages",
+        )
         self.assertEqual(smsgate_endpoint("https://api.sms-gate.app"), "https://api.sms-gate.app/3rdparty/v1/messages")
         self.assertEqual(smsgate_endpoint("http://192.168.1.20:8080/"), "http://192.168.1.20:8080/message")
         self.assertEqual(smsgate_endpoint("192.168.1.20:8080"), "http://192.168.1.20:8080/message")
@@ -32,7 +35,13 @@ class SmsGateTests(SimpleTestCase):
     def test_auto_picks_smsgate_without_twilio(self):
         self.assertIsInstance(get_provider(), SmsGateProvider)
 
-    @override_settings(SMS_PROVIDER="auto", TWILIO_ACCOUNT_SID="a", TWILIO_AUTH_TOKEN="b", TWILIO_FROM_NUMBER="+1", **GATE)
+    @override_settings(
+        SMS_PROVIDER="auto",
+        TWILIO_ACCOUNT_SID="a",
+        TWILIO_AUTH_TOKEN="b",
+        TWILIO_FROM_NUMBER="+1",
+        **GATE,
+    )
     def test_twilio_wins_in_auto(self):
         self.assertIsInstance(get_provider(), TwilioSmsProvider)
 
