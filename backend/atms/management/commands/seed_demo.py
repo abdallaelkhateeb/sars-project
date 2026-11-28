@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from accounts.models import Admin
 from atms.models import ATM, HeartbeatLog, Service
+from atms.places import describe_place
 from notifications.models import Notification
 
 SERVICES = [
@@ -147,6 +148,7 @@ class Command(BaseCommand):
 
         service_map = {s.name: s for s in Service.objects.all()}
         now = timezone.now()
+        places_to_fill = []
         all_atms = build_all_atms()
         heartbeats_to_create = []
 
@@ -164,6 +166,15 @@ class Command(BaseCommand):
                 ),
             )
             atm.services.set([service_map[s] for s in svcs if s in service_map])
+            # Place description for the SMS. Only fills blanks, so an address
+            # someone typed in is never overwritten by a re-run of the seed.
+            if not atm.address:
+                atm.address, landmark = describe_place(
+                    atm.branch_name, atm.latitude, atm.longitude, atm.atm_id
+                )
+                if not atm.landmark:
+                    atm.landmark = landmark
+                places_to_fill.append(atm)
             if not atm.heartbeats.exists():
                 for i in range(4):
                     heartbeats_to_create.append(
@@ -173,6 +184,9 @@ class Command(BaseCommand):
                             cash_status=cash if i < 2 else "AVAILABLE",
                         )
                     )
+
+        if places_to_fill:
+            ATM.objects.bulk_update(places_to_fill, ["address", "landmark"], batch_size=200)
 
         if heartbeats_to_create:
             HeartbeatLog.objects.bulk_create(heartbeats_to_create, batch_size=500)

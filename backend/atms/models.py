@@ -43,6 +43,10 @@ class ATM(models.Model):
 
     atm_id = models.CharField(primary_key=True, max_length=50)
     branch_name = models.CharField(max_length=255)
+    # Where the machine is, in words, for customers who cannot open the map
+    # link (no internet). Both are optional: the SMS uses whatever is filled.
+    address = models.CharField(max_length=255, blank=True, default="")
+    landmark = models.CharField(max_length=255, blank=True, default="")
     latitude = models.FloatField()
     longitude = models.FloatField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=OFFLINE)
@@ -71,6 +75,11 @@ class ATM(models.Model):
 
     def get_supported_services(self):
         return list(self.services.values_list("name", flat=True))
+
+    def location_description(self):
+        """Address and nearest landmark in one line, skipping the empty ones."""
+        parts = [p.strip() for p in (self.address, self.landmark) if p and p.strip()]
+        return "، ".join(parts)
 
     def __str__(self):
         return f"{self.atm_id} — {self.branch_name}"

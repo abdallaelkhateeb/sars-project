@@ -38,14 +38,37 @@ def mask_phone(phone):
     return phone[:3] + "*" * (len(phone) - 5) + phone[-2:]
 
 
+# Service names as they should read on the customer's phone.
+SERVICE_AR = {
+    "WITHDRAWAL": "سحب",
+    "DEPOSIT": "إيداع",
+    "CURRENCY_EXCHANGE": "صرف عملات",
+    "CHECK_DEPOSIT": "إيداع شيكات",
+}
+
+# Short maps URL: same place as the old link, 9 characters shorter.
+MAPS_URL = "https://maps.google.com/?q={lat},{lng}"
+
+
 def build_message(notification):
+    """
+    The SMS carries the map link AND the place in words, so a customer with no
+    internet can still find the machine. The place line is skipped when the ATM
+    has no address and no landmark filled in.
+    """
     atm = notification.atm
-    service = notification.get_requested_service_display()
-    maps_link = f"https://www.google.com/maps?q={atm.latitude},{atm.longitude}"
-    return (
-        f"SARS: nearest available ATM for {service}: "
-        f"{atm.branch_name} (ID {atm.atm_id}). Directions: {maps_link}"
+    service = SERVICE_AR.get(notification.requested_service) or (
+        notification.get_requested_service_display()
     )
+    maps_link = MAPS_URL.format(lat=atm.latitude, lng=atm.longitude)
+    where = atm.location_description()
+    message = (
+        f"SARS: أقرب ماكينة لخدمة {service}: "
+        f"{atm.branch_name} ({atm.atm_id})."
+    )
+    if where:
+        message += f" المكان: {where}."
+    return f"{message} الخريطة: {maps_link}"
 
 
 class ConsoleSmsProvider:
