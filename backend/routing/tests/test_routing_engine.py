@@ -1,12 +1,13 @@
 from unittest.mock import patch
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from atms.models import ATM, Service
 from routing.services import RoutingEngine
 
 
+@override_settings(ATM_API_KEY="sars-local-test-key")
 class RoutingEngineCashTest(TestCase):
 
     def setUp(self):
