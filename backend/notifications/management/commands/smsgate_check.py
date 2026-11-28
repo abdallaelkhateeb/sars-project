@@ -33,6 +33,9 @@ class Command(BaseCommand):
             with urllib.request.urlopen(req, timeout=10) as r:
                 self.stdout.write(self.style.SUCCESS(f"HTTP {r.status}: login OK"))
         except urllib.error.HTTPError as e:
-            self.stdout.write(self.style.ERROR(f"HTTP {e.code}: " + ("wrong user/password for this server" if e.code == 401 else "rejected")))
+            reason = (
+                "wrong user/password for this server" if e.code == 401 else "rejected"
+            )
+            self.stdout.write(self.style.ERROR(f"HTTP {e.code}: {reason}"))
         except Exception as e:
             self.stdout.write(self.style.ERROR(f"Could not reach the server: {type(e).__name__}"))
